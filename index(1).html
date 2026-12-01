@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="歌单查询">
+<title>歌单查询</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px calc(20px + env(safe-area-inset-bottom));
+    background: #f5f7fb;
+    color: #1d2433;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+  .app {
+    width: 100%;
+    max-width: 560px;
+    background: #fff;
+    border: 1px solid #e3e8f0;
+    border-radius: 18px;
+    padding: 24px 18px 18px;
+    box-shadow: 0 10px 30px rgba(29, 36, 51, 0.06);
+  }
+  h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: .5px; }
+  .sub { margin: 0 0 18px; font-size: 13px; color: #7b8698; }
+  form { display: flex; gap: 10px; }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 50px;
+    padding: 0 14px;
+    font-size: 16px;
+    border: 1px solid #dfe5ef;
+    border-radius: 13px;
+    outline: none;
+    background: #fbfcfe;
+    color: #1d2433;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, .14);
+    background: #fff;
+  }
+  button {
+    height: 50px;
+    padding: 0 20px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    background: #3b82f6;
+    border: none;
+    border-radius: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s, transform .05s;
+  }
+  button:hover { background: #2f6fd6; }
+  button:active { background: #2860bd; transform: scale(.98); }
+  #result { margin-top: 18px; min-height: 56px; font-size: 15px; line-height: 1.75; }
+  .hint { color: #9aa4b5; font-size: 14px; }
+  .yes { color: #0f9d58; font-weight: 600; }
+  .no { color: #e5484d; font-weight: 600; word-break: break-all; }
+  .song {
+    display: inline-block;
+    margin: 6px 8px 0 0;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: #eef4ff;
+    color: #2f6fd6;
+    font-size: 14px;
+    max-width: 100%;
+    word-break: break-all;
+  }
+  .foot {
+    margin-top: 20px;
+    padding-top: 13px;
+    border-top: 1px dashed #e8edf5;
+    font-size: 12px;
+    color: #9aa4b5;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  @media (max-width: 420px) {
+    .app { padding: 20px 14px 16px; border-radius: 16px; }
+    form { flex-direction: column; }
+    button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <h1>歌单查询</h1>
+    <p class="sub">输入歌名，看看这首歌在不在歌单里</p>
+
+    <form id="form" autocomplete="off">
+      <input id="q" type="search" inputmode="search" enterkeyhint="search"
+             placeholder="比如：晴天" aria-label="歌名">
+      <button type="submit">查一下</button>
+    </form>
+
+    <div id="result" aria-live="polite">
+      <span class="hint">先把歌名打进来呀。</span>
+    </div>
+
+    <div class="foot">
+      <span>歌单共 <b id="count">0</b> 首</span>
+      <span>支持模糊匹配</span>
+    </div>
+  </main>
+
+<script>
+/* ============================================================
+   歌单数据：一行一首，改这里就行
+   ============================================================ */
+const SONGS = [
+  "瞬",
+  "红",
+  "枫",
+  "等",
+  "鱼",
+  "摆",
+  "嫉妒",
+  "童话",
+  "唯一",
+  "偏爱",
+  "雪藏",
+  "遐想",
+  "于是",
+  "泪桥",
+  "成都",
+  "顽劣",
+  "稻香",
+  "退后",
+  "蠢货",
+  "轨迹",
+  "天下",
+  "遇见",
+  "借口",
+  "晴天",
+  "曹操",
+  "倒带",
+  "江南",
+  "心墙",
+  "天天",
+  "当你",
+  "房间",
+  "花海",
+  "勇气",
+  "三国恋",
+  "发如雪",
+  "发光弹",
+  "小丑女",
+  "甜甜的",
+  "喜欢你",
+  "麦恩莉",
+  "褪黑素",
+  "后视镜",
+  "红昭愿",
+  "爱占线",
+  "海蚀崖",
+  "说爱你",
+  "罗生门",
+  "樱花草",
+  "七里香",
+  "在深秋",
+  "如果呢",
+  "泪汪汪",
+  "耻辱柱",
+  "我爱你",
+  "小酒窝",
+  "日不落",
+  "忏悔录",
+  "美人鱼",
+  "小情歌",
+  "疑心病",
+  "关键词",
+  "小幸运",
+  "达尔文",
+  "天黑黑",
+  "怎么了",
+  "明明就",
+  "爱止痛",
+  "眼鼻嘴",
+  "萱草花",
+  "简单爱",
+  "危险派对",
+  "灰色头像",
+  "電虹旅店",
+  "花花公子",
+  "没有如果",
+  "阴天快乐",
+  "旋转风暴",
+  "关于小熊",
+  "海绵宝宝",
+  "再等冬天",
+  "心如止水",
+  "一路向北",
+  "寂寞先生",
+  "青城山下",
+  "棠梨煎雪",
+  "我好想你",
+  "寂寞烟火",
+  "有何不可",
+  "我还想她",
+  "修炼爱情",
+  "亲密爱人",
+  "特别的人",
+  "可爱女人",
+  "告白气球",
+  "夏天的风",
+  "黑色毛衣",
+  "浪漫主义",
+  "分手快乐",
+  "等你下课",
+  "今夜有雨",
+  "柑橘乌云",
+  "红尘客栈",
+  "百变酒精",
+  "爱意藏风里",
+  "平凡的一天",
+  "爱就一个字",
+  "我只能离开",
+  "先说谎的人",
+  "赏金排行榜",
+  "他还是不懂",
+  "别问很可怕",
+  "背对背拥抱",
+  "别找我麻烦",
+  "越来越不懂",
+  "雨下一整晚",
+  "易燃易爆炸",
+  "还是会想你",
+  "山楂树之恋",
+  "冻结的诺言",
+  "下个路口见",
+  "人鱼的眼泪",
+  "奇妙能力歌",
+  "祝我生日快乐",
+  "这条小鱼在乎",
+  "十二月的奇迹",
+  "暧昧三十三天",
+  "不做你的朋友",
+  "你要的全拿走",
+  "寂寞寂寞就好",
+  "不分手的恋爱",
+  "你不知道的事",
+  "永不失联的爱",
+  "会魔法的老人",
+  "说好的幸福呢",
+  "玫瑰花的葬礼",
+  "五百二十赫兹",
+  "去北极忘记你",
+  "贝多芬的悲伤",
+  "天亮以前说再见",
+  "零几年听的情歌",
+  "今天你要嫁给我",
+  "不为谁而作的歌",
+  "我落泪情绪零碎",
+  "梁山伯与茱丽叶",
+  "下个星期去英国",
+  "爱你但说不出口",
+  "夏夜最后的烟火",
+  "刻在我心底的名字",
+  "你的crush降临了吗",
+  "不管发生什么别放开我手",
+  "manta",
+  "BINGBIAN病变",
+  "GOODNIGHT",
+  "Doll",
+  "if you",
+  "Always online",
+  "Melody",
+  "Coco Elva Tia",
+  "228",
+  "这只伶俐的棕色狐狸跳过一只懒惰的狗",
+  "海屿你",
+  "谁"
+];
+
+/* ============================ 逻辑 ============================ */
+const form   = document.getElementById('form');
+const input  = document.getElementById('q');
+const result = document.getElementById('result');
+const countEl = document.getElementById('count');
+
+countEl.textContent = SONGS.length;
+
+function normalize(s) {
+  return String(s).toLowerCase().replace(/\s+/g, '')
+    .replace(/[()（）\[\]【】\-_.·、,，!！?？'"“”‘’]/g, '');
+}
+
+function showHint(text) {
+  result.textContent = '';
+  const el = document.createElement('span');
+  el.className = 'hint';
+  el.textContent = text;
+  result.appendChild(el);
+}
+
+function renderFound(hits) {
+  result.textContent = '';
+  const head = document.createElement('div');
+  head.className = 'yes';
+  head.textContent = '在歌单里，找到 ' + hits.length + ' 首：';
+  result.appendChild(head);
+
+  hits.forEach(function (song) {
+    const tag = document.createElement('span');
+    tag.className = 'song';
+    tag.textContent = song;
+    result.appendChild(tag);
+  });
+}
+
+function renderNotFound(keyword) {
+  result.textContent = '';
+  const line = document.createElement('div');
+  line.className = 'no';
+  line.textContent = '歌单里没有《' + keyword + '》这首歌。';
+  result.appendChild(line);
+
+  const hint = document.createElement('div');
+  hint.className = 'hint';
+  hint.style.marginTop = '6px';
+  hint.textContent = '换个关键词试试，比如只打歌名的一部分。';
+  result.appendChild(hint);
+}
+
+function search() {
+  const keyword = input.value.trim();
+  if (!keyword) {
+    showHint('先把歌名打进来呀。');
+    return;
+  }
+
+  const key = normalize(keyword);
+  if (!key) {
+    showHint('先把歌名打进来呀。');
+    return;
+  }
+
+  const hits = SONGS.filter(function (song) {
+    return normalize(song).indexOf(key) !== -1;
+  });
+
+  if (hits.length > 0) {
+    renderFound(hits);
+  } else {
+    renderNotFound(keyword);
+  }
+}
+
+form.addEventListener('submit', function (e) {
+  e.preventDefault();
+  input.blur();
+  search();
+});
+
+let timer = null;
+input.addEventListener('input', function () {
+  clearTimeout(timer);
+  const value = input.value.trim();
+  if (!value) {
+    showHint('先把歌名打进来呀。');
+    return;
+  }
+  timer = setTimeout(search, 220);
+});
+</script>
+</body>
+</html>
