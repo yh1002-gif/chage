@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="渊的歌单查询器">
+<title>渊的歌单查询器</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px calc(20px + env(safe-area-inset-bottom));
+    background: #f5f7fb;
+    color: #1d2433;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+  .app {
+    width: 100%;
+    max-width: 560px;
+    background: #fff;
+    border: 1px solid #e3e8f0;
+    border-radius: 18px;
+    padding: 24px 18px 18px;
+    box-shadow: 0 10px 30px rgba(29, 36, 51, 0.06);
+  }
+  h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: .5px; }
+  .sub { margin: 0 0 18px; font-size: 13px; color: #7b8698; }
+  form { display: flex; gap: 10px; }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 50px;
+    padding: 0 14px;
+    font-size: 16px;
+    border: 1px solid #dfe5ef;
+    border-radius: 13px;
+    outline: none;
+    background: #fbfcfe;
+    color: #1d2433;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, .14);
+    background: #fff;
+  }
+  button {
+    height: 50px;
+    padding: 0 20px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    background: #3b82f6;
+    border: none;
+    border-radius: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s, transform .05s;
+  }
+  button:hover { background: #2f6fd6; }
+  button:active { background: #2860bd; transform: scale(.98); }
+  #result { margin-top: 18px; min-height: 56px; font-size: 15px; line-height: 1.75; }
+  .hint { color: #9aa4b5; font-size: 14px; }
+  .yes { color: #0f9d58; font-weight: 600; }
+  .no { color: #e5484d; font-weight: 600; word-break: break-all; }
+  .song {
+    display: inline-block;
+    margin: 6px 8px 0 0;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: #eef4ff;
+    color: #2f6fd6;
+    font-size: 14px;
+    max-width: 100%;
+    word-break: break-all;
+  }
+  .foot {
+    margin-top: 20px;
+    padding-top: 13px;
+    border-top: 1px dashed #e8edf5;
+    font-size: 12px;
+    color: #9aa4b5;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  @media (max-width: 420px) {
+    .app { padding: 20px 14px 16px; border-radius: 16px; }
+    form { flex-direction: column; }
+    button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <h1>渊的歌单查询器</h1>
+    <p class="sub">输入歌名，看看这首歌在不在歌单里</p>
+
+    <form id="form" autocomplete="off">
+      <input id="q" type="search" inputmode="search" enterkeyhint="search"
+             placeholder="比如：晴天" aria-label="歌名">
+      <button type="submit">查一下</button>
+    </form>
+
+    <div id="result" aria-live="polite">
+      <span class="hint">先把歌名打进来呀。</span>
+    </div>
+
+    <div class="foot">
+      <span>歌单共 <b id="count">0</b> 首</span>
+      <span>支持模糊匹配</span>
+    </div>
+  </main>
+
+<script>
+const SONGS = [
+  "摆",
+  "雨夜",
+  "虚构",
+  "洗牌",
+  "碎碎念",
+  "自立巷",
+  "罗生门",
+  "光",
+  "星星",
+  "噩梦",
+  "母萤",
+  "夜南京",
+  "冒牌货",
+  "泪汪汪",
+  "红",
+  "枪火",
+  "参拜",
+  "予你",
+  "林宛瑜",
+  "创口贴",
+  "忏悔录",
+  "计划里2.0",
+  "雨水节拍",
+  "一半一半",
+  "灰",
+  "连麦",
+  "头像",
+  "橘子",
+  "薄荷水",
+  "发光弹",
+  "爱止痛",
+  "头文字T",
+  "崂山道士",
+  "飞行随笔",
+  "等",
+  "断线",
+  "无赖",
+  "幻痛药",
+  "后视镜",
+  "小丑女",
+  "耻辱柱",
+  "黄金精神",
+  "崂山道士2.0",
+  "阿努比斯",
+  "锈",
+  "王位",
+  "顽劣",
+  "翻身仗",
+  "维密秀",
+  "爱占线",
+  "双鱼座&",
+  "那个女人",
+  "峠の恋人",
+  "自证陷阱",
+  "秋",
+  "虹桥",
+  "一点",
+  "星球杯",
+  "高老庄",
+  "海蚀崖",
+  "计划里",
+  "故意没接",
+  "该怎么办",
+  "好为人师",
+  "花花公子",
+  "再等冬天",
+  "今夜有雨",
+  "最后的借口",
+  "还是会想你",
+  "普鲁斯特效应",
+  "不做你的朋友",
+  "孤独面店",
+  "心如止水",
+  "青城山下",
+  "他只是经过",
+  "先说谎的人",
+  "克什米尔山羊",
+  "唯一(prod.gc)",
+  "公路商店",
+  "浪漫主义",
+  "想想就烦",
+  "来不及爱你",
+  "苦咖啡·唯一",
+  "零距离的思念",
+  "零几年听的情歌",
+  "星球坠落",
+  "柑橘乌云",
+  "不得不爱",
+  "赏金排行榜",
+  "永远不止一点",
+  "暧昧三十三天",
+  "亚特兰蒂斯之心",
+  "危险派对",
+  "百变酒精",
+  "鲁伯特之泪",
+  "冻结的诺言",
+  "靶心挂在嘴角",
+  "会魔法的老人",
+  "我的世界一直下雨",
+  "霓虹旅店",
+  "普通女孩",
+  "忘不掉的你",
+  "不如不见面",
+  "和我在一起吧",
+  "五百二十赫兹",
+  "高，还没富，但帅",
+  "算了",
+  "感情没有靶心",
+  "NO HOOK FREESTYLE Pt.4",
+  "R&B All Night",
+  "NIGHTKIDZ夜之子",
+  "这只伶俐的棕色狐狸跳过一只懒惰的狗",
+  "Coco Elva Tia",
+  "I THINK I FELL IN<3",
+  "if 3977",
+  "Only U",
+  "yes or no",
+  "Swing Dat Shit",
+  "Boom一下你就Bap",
+  "AI SLAP",
+  "Whattup",
+  "NOT GOOD",
+  "Burn Me Down",
+  "Star Crossing Night",
+  "Cas Step 2",
+  "trust me",
+  "雪 Distance",
+  "亲密爱人2017",
+  "Fast-Track Pathway",
+  "99% Diablo",
+  "Forget it",
+  "DD backseat",
+  "爱如潮水remix",
+  "梦幻上昇Mew Rage Up!",
+  "SAD",
+  "Marry",
+  "Truthfully",
+  "brokenness",
+  "Leave Me Alone",
+  "GOODNIGHT",
+  "Who want a beef",
+  "耿",
+  "拆穿",
+  "如此",
+  "年轻",
+  "女孩",
+  "背叛",
+  "晚安",
+  "浴室",
+  "偏爱",
+  "退后",
+  "晴天",
+  "半情歌",
+  "我的错",
+  "海屿你2.0",
+  "发如雪",
+  "虹之间",
+  "褪黑素",
+  "在深秋",
+  "美人鱼",
+  "枫",
+  "拥抱",
+  "雀跃",
+  "伏线",
+  "恋人",
+  "心酸",
+  "戒烟",
+  "钻石",
+  "雪藏",
+  "轨迹",
+  "倒带",
+  "失眠了",
+  "菊花台",
+  "黄昏晓",
+  "说爱你",
+  "再一起",
+  "甜甜的",
+  "如果呢",
+  "小情歌",
+  "鱼",
+  "讨厌",
+  "绽放",
+  "沉溺",
+  "够爱",
+  "搁浅",
+  "遐想",
+  "迷宫",
+  "于是",
+  "天下",
+  "江南",
+  "流星雨",
+  "那栋楼",
+  "园游会",
+  "怎么了",
+  "小胡同",
+  "喜欢你",
+  "我爱你",
+  "疑心病",
+  "瞬",
+  "沦陷",
+  "颜色",
+  "明明",
+  "爱错",
+  "嗜好",
+  "无语",
+  "嫉妒",
+  "泪桥",
+  "遇见",
+  "花海",
+  "那时雨",
+  "猜不透",
+  "青花瓷",
+  "静悄悄",
+  "我想念",
+  "麦恩莉",
+  "小酒窝",
+  "关键词",
+  "骗",
+  "冷夜",
+  "收藏",
+  "耳边",
+  "和你",
+  "记得",
+  "可乐",
+  "唯一",
+  "稻香",
+  "借口",
+  "发呆",
+  "蓝色雨",
+  "海屿你",
+  "三国恋",
+  "兰亭序",
+  "水星记",
+  "七里香",
+  "日不落",
+  "跳楼机",
+  "小幸运",
+  "甲乙丙丁",
+  "高贵与丑",
+  "以父之名",
+  "没有意外",
+  "断了的弦",
+  "说了再见",
+  "疲惫的爱",
+  "没有如果",
+  "修炼爱情",
+  "黑色毛衣",
+  "我只能离开",
+  "到时候说我爱你",
+  "达尔文",
+  "美丽谎言",
+  "非你不爱",
+  "爱我已走",
+  "分开旅行",
+  "几分之几",
+  "新不了情",
+  "半城烟沙",
+  "一路向北",
+  "特别的人",
+  "分手快乐",
+  "你好陌生人",
+  "旅行中忘记",
+  "天黑黑",
+  "无人之岛",
+  "星光派对",
+  "我怀念的",
+  "牛仔很忙",
+  "空空如也",
+  "此生不换",
+  "你想要的",
+  "寂寞先生",
+  "可爱女人",
+  "等你下课",
+  "布拉格广场",
+  "想念拟人化",
+  "萱草花",
+  "茶花开了",
+  "清明雨上",
+  "有雨有雨",
+  "假装快乐",
+  "半糖主义",
+  "故事还长",
+  "呼吸决定",
+  "我好想你",
+  "告白气球",
+  "红尘客栈",
+  "你要跳舞吗",
+  "一直很安静",
+  "简单爱",
+  "连名带姓",
+  "我的世界",
+  "本草纲目",
+  "回到过去",
+  "拉过勾的",
+  "星空物语",
+  "你听得到",
+  "有何不可",
+  "夏天的风",
+  "匿名的好友",
+  "爱的主打歌",
+  "反方向的钟",
+  "黑夜问白天",
+  "别问很可怕",
+  "我们的明天",
+  "爱就一个字",
+  "背对背拥抱",
+  "越来越不懂",
+  "易燃易爆炸",
+  "下个路口见",
+  "艾比还是哭了",
+  "离开地球表面",
+  "蒲公英的约定",
+  "爱意藏风里",
+  "人鱼的眼泪",
+  "平凡的一天",
+  "他还是不懂",
+  "别找我麻烦",
+  "雨下一整晚",
+  "山楂树之恋",
+  "编号89757",
+  "情深深雨濛濛",
+  "流着泪说分手",
+  "不能说的秘密",
+  "一个人去巴黎",
+  "我的爱没前奏",
+  "寂寞寂寞就好",
+  "你不知道的事",
+  "去北极忘记你",
+  "今天你要嫁给我",
+  "梁山伯与茱丽叶",
+  "夏夜最后的烟火",
+  "致姗姗来迟的你",
+  "以后别做朋友",
+  "这条小鱼在乎",
+  "寂寞寂寞不好",
+  "永不失联的爱",
+  "贝多芬的悲伤",
+  "不为谁而作的歌",
+  "下个星期去英国",
+  "怎么说我不爱你",
+  "给你一瓶魔法药水",
+  "说好的幸福呢",
+  "你要的全拿走",
+  "不分手的恋爱",
+  "玫瑰花的葬礼",
+  "从前那个女孩",
+  "我落泪情绪零碎",
+  "爱你但说不出口",
+  "遇上你之前的我",
+  "全世界的人都知道",
+  "刻在我心底的名字",
+  "Ei Ei",
+  "History",
+  "Always online",
+  "别再问我什么是迪斯科",
+  "Doll",
+  "Melody",
+  "不管发生什么别放开我手",
+  "MAMA",
+  "YES! OK!",
+  "Shy",
+  "GODS",
+  "FLOWER",
+  "WHO YOU?",
+  "Rolling in the deep",
+  "River",
+  "IF YOU",
+  "One Time",
+  "Heartbreaker",
+  "Beauty and a Beat",
+  "JUMP",
+  "眼鼻嘴",
+  "善良的女人",
+  "Eyes,Nose,Lips",
+  "i dont wanna be you anymore",
+  "Can't Get You out of my Head",
+  "忆长安",
+  "红昭愿",
+  "九张机",
+  "棠梨煎雪",
+  "壁上观",
+  "牵丝戏",
+  "九万字",
+  "泡汤",
+  "蠢货",
+  "娃娃脸",
+  "吵架歌",
+  "公主殿下",
+  "第57次取消发送",
+  "左肩",
+  "for ya",
+  "哎呀呀",
+  "不灵不灵",
+  "一笑倾城",
+  "好像掉进爱情海里",
+  "宠爱",
+  "棉花糖",
+  "小公主",
+  "我的女人",
+  "海绵宝宝",
+  "你的crush降临了吗",
+  "请和这样的我恋爱吧"
+];
+
+const form   = document.getElementById('form');
+const input  = document.getElementById('q');
+const result = document.getElementById('result');
+const countEl = document.getElementById('count');
+
+countEl.textContent = SONGS.length;
+
+function normalize(s) {
+  return String(s).toLowerCase().replace(/\s+/g, '')
+    .replace(/[()（）\[\]【】\-_.·、,，!！?？'"“”‘’&]/g, '');
+}
+
+function showHint(text) {
+  result.textContent = '';
+  const el = document.createElement('span');
+  el.className = 'hint';
+  el.textContent = text;
+  result.appendChild(el);
+}
+
+function renderFound(hits) {
+  result.textContent = '';
+  const head = document.createElement('div');
+  head.className = 'yes';
+  head.textContent = '在歌单里，找到 ' + hits.length + ' 首：';
+  result.appendChild(head);
+
+  hits.forEach(function (song) {
+    const tag = document.createElement('span');
+    tag.className = 'song';
+    tag.textContent = song;
+    result.appendChild(tag);
+  });
+}
+
+function renderNotFound(keyword) {
+  result.textContent = '';
+  const line = document.createElement('div');
+  line.className = 'no';
+  line.textContent = '歌单里没有《' + keyword + '》这首歌。';
+  result.appendChild(line);
+
+  const hint = document.createElement('div');
+  hint.className = 'hint';
+  hint.style.marginTop = '6px';
+  hint.textContent = '换个关键词试试，比如只打歌名的一部分。';
+  result.appendChild(hint);
+}
+
+function search() {
+  const keyword = input.value.trim();
+  if (!keyword) {
+    showHint('先把歌名打进来呀。');
+    return;
+  }
+
+  const key = normalize(keyword);
+  if (!key) {
+    showHint('先把歌名打进来呀。');
+    return;
+  }
+
+  const hits = SONGS.filter(function (song) {
+    return normalize(song).indexOf(key) !== -1;
+  });
+
+  if (hits.length > 0) {
+    renderFound(hits);
+  } else {
+    renderNotFound(keyword);
+  }
+}
+
+form.addEventListener('submit', function (e) {
+  e.preventDefault();
+  input.blur();
+  search();
+});
+
+let timer = null;
+input.addEventListener('input', function () {
+  clearTimeout(timer);
+  const value = input.value.trim();
+  if (!value) {
+    showHint('先把歌名打进来呀。');
+    return;
+  }
+  timer = setTimeout(search, 220);
+});
+</script>
+</body>
+</html>
